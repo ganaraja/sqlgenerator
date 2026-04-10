@@ -1,0 +1,13 @@
+[project]
+name = "sqlgenerator"
+version = "0.1.0"
+description = "A bot that generates optimized SQL queries using Ollama LLM"
+readme = "README.md"
+requires-python = ">=3.8"
+dependencies = [
+    "requests>=2.31.0",
+    "streamlit>=1.28.0",
+]
+
+[tool.uv]
+dev-dependencies = []

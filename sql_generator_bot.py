@@ -17,7 +17,8 @@ class SqlGeneratorBot:
     def __init__(self, 
                  ollama_url: str = "http://localhost:11434",
                  model: str = "llama3.2",
-                 system_prompt: Optional[str] = None):
+                 system_prompt: Optional[str] = None,
+                 schema: Optional[str] = None):
         """
         Initialize the Sql Generator bot.
         
@@ -25,23 +26,42 @@ class SqlGeneratorBot:
             ollama_url: URL of the Ollama server
             model: Name of the Ollama model to use
             system_prompt: Custom system prompt (optional)
+            schema: Database schema information (optional)
         """
         self.ollama_url = ollama_url.rstrip('/')
         self.model = model
         # Updated API endpoint
         self.api_url = f"{self.ollama_url}/api/generate"
         
+        # Set schema first
+        self.schema = schema
+        
         # Default system prompt to make the LLM respond like Sql Generator
         self.system_prompt = system_prompt or self._default_system_prompt()
     
+    def update_schema(self, schema: Optional[str]):
+        """
+        Update the database schema information.
+        
+        Args:
+            schema: New database schema information
+        """
+        self.schema = schema
+        self.schema = schema
+    
     def _default_system_prompt(self) -> str:
         """Generate the default system prompt for Sql Generator ."""
-        return """
-        "You are an expert SQL Query Optimizer. Your task is to generate the most efficient, "
-        "well-structured, and readable SQL query based on the user's request and the provided database schema/context. "
-        "CRITICAL RULE: Whenever the query requires intermediate calculation, filtering, or ranking, you MUST use "
-        "Common Table Expressions (CTEs) via the `WITH` clause to structure the logic and improve optimization. "
-        "Use the provided DDL/Documentation as your only source for table and column names. "
+        schema_instruction = ""
+        if self.schema:
+            schema_instruction = " Use the provided database schema as your only source for table and column names."
+        else:
+            schema_instruction = " Use the provided DDL/Documentation as your only source for table and column names."
+        
+        return f"""
+        "You are an expert SQL Query Optimizer. Your task is to generate the most efficient, 
+        well-structured, and readable SQL query based on the user's request and the provided database schema/context. 
+        CRITICAL RULE: Whenever the query requires intermediate calculation, filtering, or ranking, you MUST use 
+        Common Table Expressions (CTEs) via the `WITH` clause to structure the logic and improve optimization.{schema_instruction}
         "Do not include any explanation or extra text, only output the SQL query."
         """
 
@@ -55,9 +75,13 @@ class SqlGeneratorBot:
         Returns:
             Enhanced prompt template
         """
+        schema_context = ""
+        if self.schema:
+            schema_context = f"\n\nDatabase Schema:\n{self.schema}\n\n"
+        
         return f"""Please respond to the following query in your characteristic verbose, 
 elaborate, and vocabulary-rich style. Provide a comprehensive, intellectually engaging 
-response with appropriate context and nuanced analysis:
+response with appropriate context and nuanced analysis:{schema_context}
 
 {user_prompt}
 

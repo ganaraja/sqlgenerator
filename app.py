@@ -59,16 +59,20 @@ if 'response_text' not in st.session_state:
     st.session_state.response_text = ""
 if 'input_text' not in st.session_state:
     st.session_state.input_text = ""
+if 'schema_content' not in st.session_state:
+    st.session_state.schema_content = ""
 
 def initialize_bot():
     """Initialize the bot with settings from sidebar."""
-    if st.session_state.bot is None or st.session_state.ollama_url != st.session_state.get('ollama_url_prev', '') or st.session_state.model != st.session_state.get('model_prev', ''):
+    if st.session_state.bot is None or st.session_state.ollama_url != st.session_state.get('ollama_url_prev', '') or st.session_state.model != st.session_state.get('model_prev', '') or st.session_state.schema_content != st.session_state.get('schema_prev', ''):
         st.session_state.bot = SqlGeneratorBot(
             ollama_url=st.session_state.ollama_url,
-            model=st.session_state.model
+            model=st.session_state.model,
+            schema=st.session_state.schema_content if st.session_state.schema_content else None
         )
         st.session_state.ollama_url_prev = st.session_state.ollama_url
         st.session_state.model_prev = st.session_state.model
+        st.session_state.schema_prev = st.session_state.schema_content
 
 def clear_response():
     """Clear the response text."""
@@ -112,15 +116,43 @@ with st.sidebar:
                     for model in models:
                         st.write(f"- {model['name']} ({model['digest'][:8]})")
                 else:
-                    st.info("ℹ️ No models found. Try pulling one with:\n```bash\nollama pull llama2\n```")
+                    st.info("ℹ️ No models found. Try pulling one with:\n```bash\nollama pull llama3.2\n```")
             else:
                 st.error("❌ Ollama is not running. Please start it with:\n```bash\nollama serve\n```")
     
     st.session_state.model = st.text_input(
         "Model Name",
-        value="llama2",
-        help="Name of the Ollama model to use (e.g., llama2, mistral, or custom model name)"
+        value="llama3.2",
+        help="Name of the Ollama model to use (e.g., llama3.2, mistral, or custom model name)"
     )
+    
+    # Database Schema Upload
+    st.markdown("### 📋 Database Schema")
+    uploaded_file = st.file_uploader(
+        "Upload your database schema (SQL, DDL, or text file)",
+        type=['sql', 'ddl', 'txt', 'md'],
+        help="Upload a file containing your database schema (CREATE TABLE statements, etc.) to provide context for SQL generation"
+    )
+    
+    if uploaded_file is not None:
+        # Read the uploaded file
+        file_content = uploaded_file.read().decode('utf-8')
+        if file_content != st.session_state.schema_content:
+            st.session_state.schema_content = file_content
+            st.success(f"✅ Schema loaded from {uploaded_file.name}")
+            # Reinitialize bot with new schema
+            initialize_bot()
+    elif st.session_state.schema_content:
+        st.info("📄 Schema is loaded. Upload a new file to replace it.")
+        if st.button("🗑️ Clear Schema"):
+            st.session_state.schema_content = ""
+            initialize_bot()
+            st.rerun()
+    
+    # Schema Preview
+    if st.session_state.schema_content:
+        with st.expander("📋 Schema Preview", expanded=False):
+            st.code(st.session_state.schema_content[:1000] + ("..." if len(st.session_state.schema_content) > 1000 else ""), language="sql")
     
     st.session_state.temperature = st.slider(
         "Temperature",
@@ -151,6 +183,12 @@ st.markdown("""
     </div>
 """, unsafe_allow_html=True)
 st.markdown('<p class="sub-header">Generate optimized SQL queries using Ollama LLM</p>', unsafe_allow_html=True)
+
+# Schema status indicator
+if st.session_state.schema_content:
+    st.success("📋 Database schema is loaded and will be used for SQL generation")
+else:
+    st.info("💡 Upload a database schema in the sidebar for more accurate SQL generation")
 
 # Initialize bot
 initialize_bot()

@@ -1,16 +1,18 @@
 # sqlgenerator-bot
 
-A bot that generates optimized sql queries based on user query
+A bot that generates optimized SQL queries based on user queries and uploaded database schemas
 
 # Sql Generator Bot
 
-A Python program that uses Ollama LLM to generate optimized sql queries based on user query.
+A Python program that uses Ollama LLM to generate optimized SQL queries based on user queries and uploaded database schemas.
 
 ## Features
 
-- **Verbose & Eloquent Responses**: Generates optimized sql queries based on user query
+- **Schema-Aware SQL Generation**: Upload database schemas for context-aware SQL query generation
+- **Verbose & Eloquent Responses**: Generates optimized SQL queries based on user queries
 - **Web Interface**: Beautiful Streamlit web app with easy-to-use UI
 - **Copy & Clear Functions**: Easy copy-to-clipboard and clear buttons
+- **Database Schema Upload**: Support for SQL, DDL, and text schema files
 - **Customizable Prompts**: Accepts custom prompts and prompt templates
 - **Interactive Chat Mode**: Engage in a conversational interface
 - **Single Query Mode**: Process individual prompts via command line
@@ -35,17 +37,51 @@ A Python program that uses Ollama LLM to generate optimized sql queries based on
 
 ## Installation
 
-1. Install Python dependencies:
+1. **Install uv** (fast Python package manager):
 
    ```bash
-   pip install -r requirements.txt
+   curl -LsSf https://astral.sh/uv/install.sh | sh
    ```
+
+2. **Install dependencies**:
+
+   ```bash
+   uv sync
+   ```
+
+3. **Run the application**:
+
+   ```bash
+   uv run streamlit run app.py
+   ```
+
+### Alternative: Using pip
+
+If you prefer to use pip instead of uv:
+
+```bash
+pip install requests>=2.31.0 streamlit>=1.28.0
+streamlit run app.py
+```
+
+### Managing Dependencies with uv
+
+- **Add a new dependency**: `uv add package-name`
+- **Remove a dependency**: `uv remove package-name`
+- **Update dependencies**: `uv sync --upgrade`
+- **View installed packages**: `uv tree`
 
 ## Usage
 
 ### Web Interface (Recommended)
 
 Launch the Streamlit web app for the best user experience:
+
+```bash
+uv run streamlit run app.py
+```
+
+Or with pip:
 
 ```bash
 streamlit run app.py
@@ -57,6 +93,8 @@ The web interface includes:
 - **Submit Button**: Generate responses with one click
 - **Copy Functionality**: Easily copy responses with a dedicated copy button and text area
 - **Clear Button**: Clear both input and output
+- **Database Schema Upload**: Upload SQL/DDL files in the sidebar for context-aware queries
+- **Schema Preview**: View uploaded schema content in an expandable section
 - **Settings Sidebar**: Configure Ollama URL, model, and temperature on the fly
 
 The app will open in your default web browser at `http://localhost:8501`.
@@ -104,13 +142,12 @@ Provide a comprehensive response...
 
 ## System Prompt
 
-The default system prompt is designed to generate optimized sql queries based on user query:
+The default system prompt is designed to generate optimized SQL queries based on user queries and uploaded database schemas:
 
-- SQL Query Optimizer - generate the most efficient
-- Well-structured, and readable SQL query based on the user's request and the provided database schema/context.
-- Whenever the query requires intermediate calculation, filtering, or rankingV
-- Common Table Expressions (CTEs) via the `WITH` clause to structure the logic and improve optimization.
-- Uses the provided DDL/Documentation as your only source for table and column names.
+- **SQL Query Optimizer**: Generates the most efficient, well-structured, and readable SQL queries
+- **Schema-Aware**: Uses uploaded database schemas as the primary source for table and column names
+- **CTE Usage**: Employs Common Table Expressions (CTEs) via the `WITH` clause for complex queries requiring intermediate calculations, filtering, or ranking
+- **Context-Driven**: Adapts behavior based on whether a schema is provided or not
 
 You can override this with `--system-prompt` option.
 
